@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeSim Pro</title>
+<style>
+body {
+  font-family: Arial;
+  background: #f4f6f9;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+select, input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 8px;
+  border: none;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.buy { background: #16a34a; color: white; }
+.sell { background: #dc2626; color: white; }
+.closeBtn { background: #111; color: white; margin-top:8px; }
+
+.position {
+  background:#fafafa;
+  padding:12px;
+  border-radius:8px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<h2>Balance</h2>
+<h1 id="balance"></h1>
+</div>
+
+<div class="card">
+<h2>Place Trade</h2>
+
+<select id="symbol">
+<option value="NIFTY">NIFTY (Lot 65)</option>
+<option value="BANKNIFTY">BANKNIFTY (Lot 65)</option>
+<option value="SENSEX">SENSEX (Lot 20)</option>
+</select>
+
+<input type="number" id="price" placeholder="Entry Price">
+<input type="number" id="lots" placeholder="Number of Lots">
+
+<button class="buy" onclick="placeTrade('BUY')">BUY</button>
+<button class="sell" onclick="placeTrade('SELL')">SELL</button>
+
+</div>
+
+<div class="card">
+<h2>Open Positions</h2>
+<div id="positions"></div>
+</div>
+
+<script>
+
+let balance = 50000000;
+let positions = [];
+
+const lotSize = {
+  NIFTY: 65,
+  BANKNIFTY: 65,
+  SENSEX: 20
+};
+
+function formatMoney(num){
+  return num.toLocaleString('en-IN');
+}
+
+function updateBalance(){
+  document.getElementById("balance").innerText = "₹" + formatMoney(balance);
+}
+
+function placeTrade(type){
+  let symbol = document.getElementById("symbol").value;
+  let price = parseFloat(document.getElementById("price").value);
+  let lots = parseInt(document.getElementById("lots").value);
+
+  if(!price || !lots){
+    alert("Enter price and lots");
+    return;
+  }
+
+  let qty = lotSize[symbol] * lots;
+  let total = price * qty;
+
+  if(type === "BUY"){
+    balance -= total;
+  } else {
+    balance += total;
+  }
+
+  positions.push({
+    id: Date.now(),
+    type,
+    symbol,
+    price,
+    qty
+  });
+
+  updateBalance();
+  renderPositions();
+}
+
+function closePosition(id){
+  let pos = positions.find(p => p.id === id);
+
+  let exitPrice = parseFloat(prompt("Enter Exit Price"));
+  if(!exitPrice) return;
+
+  let pnl;
+
+  if(pos.type === "BUY"){
+    pnl = (exitPrice - pos.price) * pos.qty;
+  } else {
+    pnl = (pos.price - exitPrice) * pos.qty;
+  }
+
+  balance += (pos.price * pos.qty) + pnl;
+
+  positions = positions.filter(p => p.id !== id);
+
+  updateBalance();
+  renderPositions();
+}
+
+function renderPositions(){
+  let container = document.getElementById("positions");
+  container.innerHTML = "";
+
+  positions.forEach(pos => {
+
+    let div = document.createElement("div");
+    div.className = "position";
+
+    div.innerHTML = `
+      <b>${pos.type} ${pos.symbol}</b><br>
+      Entry: ₹${pos.price} | Qty: ${pos.qty}<br>
+      <button class="closeBtn" onclick="closePosition(${pos.id})">
+        Close Position
+      </button>
+    `;
+
+    container.appendChild(div);
+  });
+}
+
+updateBalance();
+
+</script>
+
+</body>
+</html>
